@@ -1,18 +1,42 @@
-apiVersion: traefik.containo.us/v1alpha1
+apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: v1
+spec:
+  chain:
+    middlewares:
+      - name: strip-v1
+      - name: add-api-prefix-v1
+
+---   
+
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: v2
+spec:
+  chain:
+    middlewares:
+      - name: strip-v2
+      - name: add-api-prefix-v1
+
+---
+
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-v1
 spec:
   stripPrefix:
     prefixes:
       - /v1
 
----   
+---
 
-apiVersion: traefik.containo.us/v1alpha1
+apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: v2
+  name: strip-v2
 spec:
   stripPrefix:
     prefixes:
@@ -20,11 +44,30 @@ spec:
 
 ---
 
-apiVersion: traefik.containo.us/v1alpha1
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: add-api-prefix-v1
+spec:
+  addPrefix:
+    prefix: /api/v1
+
+---
+
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: add-api-prefix-v2
+spec:
+  addPrefix:
+    prefix: /api/v2
+
+---
+
+apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: java-app-ingress-route
-  namespace: default    
 spec:
   entryPoints:
   - web
@@ -34,23 +77,18 @@ spec:
     services: 
     - kind: Service
       name: k3s-java-app-service
-      namespace: default
       port: 80
       nativeLB: true
     middlewares:
     - name: v1
-      namespace: default
 
   - kind: Rule
     match: Host(`my-host.net`) && PathPrefix(`/v2`)
     services: 
     - kind: Service
       name: k3s-java-app-service
-      namespace: default
       port: 80
       passHostHeader: true
       nativeLB: true
     middlewares:
     - name: v2
-      namespace: default
-      
